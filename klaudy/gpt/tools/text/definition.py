@@ -1,4 +1,4 @@
-TOOLS_NAMES_ENABLED_FOR_PM = ["search_gif_on_klipy", "link_checker", "dialog_pause"]
+TOOLS_NAMES_ENABLED_FOR_PM = ["search_gif_on_klipy", "link_checker", "summarize_youtube_video", "dialog_pause"]
 
 TEXT_TOOLS_DEFINITION = [
     {
@@ -29,6 +29,23 @@ TEXT_TOOLS_DEFINITION = [
                     "url": {
                         "type": "string",
                         "description": "Ссылка на сайт или статью.",
+                    }},
+                "required": ["url"],
+            },
+            "strict": True
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "summarize_youtube_video",
+            "description": "Получает краткое содержание YouTube видео через Яндекс 300. Используй когда пользователь присылает ссылку на YouTube.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "type": "string",
+                        "description": "Ссылка на YouTube видео",
                     }},
                 "required": ["url"],
             },

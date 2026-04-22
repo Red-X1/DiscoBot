@@ -40,12 +40,42 @@ class BotEventHandler(discord.Client):
 
         async with message.channel.typing():
             last_message: discord.Message | None = None
+            gif_url_to_send = None
+            
             async for part in self.process_brain_parts(message):
-                if part == "":
+                # Проверяем, есть ли в ответе маркер гифки
+                if part.startswith("GIF:"):
+                    gif_url_to_send = part[4:]  # Извлекаем URL после "GIF:"
                     continue
+                if part == "" or part in ("GIF_NOT_FOUND", "GIF_URL_NOT_FOUND"):
+                    if part == "GIF_NOT_FOUND":
+                        last_message = await message.channel.send("Не нашлось гифок", reference=message if not last_message else last_message)
+                    elif part == "GIF_URL_NOT_FOUND":
+                        last_message = await message.channel.send("Не удалось получить ссылку на гифку", reference=message if not last_message else last_message)
+                    continue
+                
                 last_message = await message.channel.send(part, reference=message if not last_message else last_message,
                                                           allowed_mentions=discord.AllowedMentions(users=True,
                                                                                                    replied_user=True))
+            
+            # Если была найдена гифка, отправляем её как файл без видимой ссылки
+            if gif_url_to_send:
+                try:
+                    import aiohttp
+                    import io
+                    async with aiohttp.ClientSession() as session:
+                        async with session.get(gif_url_to_send) as response:
+                            if response.status == 200:
+                                gif_data = await response.read()
+                                file = discord.File(io.BytesIO(gif_data), filename="animation.gif")
+                                if last_message:
+                                    await last_message.edit(content=last_message.content, attachments=[file])
+                                else:
+                                    await message.channel.send(file=file, reference=message)
+                except Exception as e:
+                    logging.warning(f"Failed to send GIF: {e}")
+                    if last_message:
+                        await last_message.add_reaction("❌")
 
 
     async def process_brain_parts(self, message: discord.Message) -> AsyncGenerator[str]:
