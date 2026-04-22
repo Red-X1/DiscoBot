@@ -8,6 +8,9 @@ from discord import Member
 from . import config
 
 NIK_RE = re.compile(r"@[0-9a-zA-Z._]{3,}")
+YOUTUBE_URL_RE = re.compile(
+    r'(?:https?://)?(?:www\.)?(?:youtube\.com/(?:watch\?v=|shorts/)|youtu\.be/)([a-zA-Z0-9_-]{11})'
+)
 
 
 @dataclass
@@ -21,6 +24,18 @@ async def extract_data_from_messages(bot_user_id: int, message: discord.Message)
 
     messages = await convert_history_to_messages(bot_user_id, history, config.BotConfig.max_input_symbols,
                                                            config.BotConfig.file_history)
+    
+    # Проверяем сообщение пользователя на наличие ссылки YouTube
+    youtube_match = YOUTUBE_URL_RE.search(message.content)
+    if youtube_match:
+        # Добавляем ссылку в начало истории как специальное сообщение для вызова инструмента
+        youtube_url = youtube_match.group(0)
+        youtube_message = {
+            "role": "user",
+            "content": [{"type": "text", "text": f"Посмотри это видео: {youtube_url}"}]
+        }
+        messages.insert(0, youtube_message)
+    
     chat_info = generate_chat_info(message)
     members = get_members(message)
     return DataForGeneration(messages=messages, chat_info=chat_info, members=members)
