@@ -95,17 +95,20 @@ class TextTools:
             api_key = config.Klipy.token
             url = config.Klipy.server
 
+            headers = {
+                'Accept': 'application/json',
+                'Authorization': f'Bearer {api_key}'
+            }
             params = {
                 'q': query,
-                'api_key': api_key,
                 'limit': 1
             }
             async with aiohttp.ClientSession() as aiohttp_session:
-                async with aiohttp_session.get(url, params=params, timeout=config.REQUESTS_TIMEOUT) as response:
+                async with aiohttp_session.get(url, params=params, headers=headers, timeout=config.REQUESTS_TIMEOUT) as response:
                     data = await response.json()
                     
-                    # Klipy API может возвращать результаты в разных форматах
-                    results = data.get('results', []) or data.get('data', []) or data.get('items', [])
+                    # Klipy API v2 возвращает результаты в поле data
+                    results = data.get('data', []) or data.get('results', []) or data.get('items', [])
                     
                     if len(results) == 0:
                         return "`Не нашлось гифок`"

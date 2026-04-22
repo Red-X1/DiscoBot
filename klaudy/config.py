@@ -19,7 +19,7 @@ class Ya300:
 
 class Klipy:
     token = os.environ.get('KLIPY_TOKEN', '')
-    server = "https://klipy.ru/api/search"
+    server = "https://api.klipy.com/v2/search"
 
 
 class Discord:
