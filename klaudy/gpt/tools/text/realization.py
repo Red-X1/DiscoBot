@@ -32,18 +32,55 @@ class TextTools:
                                                       headers={"Authorization": auth},
                                                       timeout=config.REQUESTS_TIMEOUT) as response:
                     data = await response.json()
-                if data["status"] != "success":
+                if data.get("status") != "success":
                     return "Не удалось получить данные сайта"
-                async with aiohttp_session.get(data["sharing_url"], timeout=config.REQUESTS_TIMEOUT) as res:
+                
+                sharing_url = data.get("sharing_url")
+                if not sharing_url:
+                    return "Не удалось получить ссылку на статью"
+                
+                async with aiohttp_session.get(sharing_url, timeout=config.REQUESTS_TIMEOUT) as res:
                     res.encoding = 'UTF-8'
                     soup = BeautifulSoup(await res.text(), 'html.parser')
 
-                    # Находим все элементы, соответствующие селектору '.thesis-text span'
-                    res = f"{soup.select('h1.title')[0].text}\n"
-                    thesis_elements = soup.select('.thesis-text span')
-                    for i in thesis_elements:
-                        if len(i.text) > 2:
-                            res += f"{i.text}\n"
+                    # Пытаемся найти заголовок разными способами
+                    title = ""
+                    title_selectors = ['h1.title', 'h1', '.title', '[class*="title"]']
+                    for selector in title_selectors:
+                        title_elem = soup.select(selector)
+                        if title_elem:
+                            title = title_elem[0].get_text(strip=True)
+                            break
+                    
+                    # Пытаемся найти текст статьи разными способами
+                    text_parts = []
+                    content_selectors = [
+                        '.thesis-text span',
+                        '.article-text span',
+                        '.content span',
+                        'article p',
+                        '.text p',
+                        '[class*="text"] p'
+                    ]
+                    
+                    for selector in content_selectors:
+                        elements = soup.select(selector)
+                        if elements:
+                            for elem in elements:
+                                text = elem.get_text(strip=True)
+                                if len(text) > 2:
+                                    text_parts.append(text)
+                            if text_parts:
+                                break
+                    
+                    if not text_parts and not title:
+                        # Если ничего не нашли, пробуем взять весь текст
+                        body = soup.find('body')
+                        if body:
+                            text_parts = [body.get_text(strip=True)[:2000]]
+                    
+                    res = f"{title}\n" if title else ""
+                    res += "\n".join(text_parts)
 
                     if len(res) > 1200:
                         res = res[:1200] + '...'
@@ -53,26 +90,38 @@ class TextTools:
             return f"Ошибка {e}"
 
     @staticmethod
-    async def search_gif_on_tenor(query: str) -> str:
+    async def search_gif_on_klipy(query: str) -> str:
         try:
-            api_key = config.Tenor.token
-            url = config.Tenor.server
+            api_key = config.Klipy.token
+            url = config.Klipy.server
 
             params = {
                 'q': query,
-                'key': api_key,
-                'limit': 1,
-                'ckey': "my_test_app"
+                'api_key': api_key,
+                'limit': 1
             }
             async with aiohttp.ClientSession() as aiohttp_session:
                 async with aiohttp_session.get(url, params=params, timeout=config.REQUESTS_TIMEOUT) as response:
                     data = await response.json()
-                    if len(data['results']) == 0:
+                    
+                    # Klipy API может возвращать результаты в разных форматах
+                    results = data.get('results', []) or data.get('data', []) or data.get('items', [])
+                    
+                    if len(results) == 0:
                         return "`Не нашлось гифок`"
-                    gif_url = data['results'][0]['media_formats']["gif"]["url"]
+                    
+                    # Пытаемся получить URL гифки из разных возможных полей
+                    gif_item = results[0]
+                    gif_url = (gif_item.get('media_formats', {})
+                              .get('gif', {})
+                              .get('url')) or gif_item.get('url') or gif_item.get('media_url') or gif_item.get('preview_url', '')
+                    
+                    if not gif_url:
+                        return "`Не удалось получить ссылку на гифку`"
+                    
                     return gif_url
         except Exception as e:
-            logging.warning(f"search_gif_on_tenor - {e}")
+            logging.warning(f"search_gif_on_klipy - {e}")
             return f"Ошибка {e}"
 
     @staticmethod

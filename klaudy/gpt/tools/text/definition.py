@@ -1,11 +1,11 @@
-TOOLS_NAMES_ENABLED_FOR_PM = ["search_gif_on_tenor", "link_checker", "dialog_pause"]
+TOOLS_NAMES_ENABLED_FOR_PM = ["search_gif_on_klipy", "link_checker", "dialog_pause"]
 
 TEXT_TOOLS_DEFINITION = [
     {
         "type": "function",
         "function": {
-            "name": "search_gif_on_tenor",
-            "description": "Найти gif по любой теме с помощью Tenor. Ссылка потом автоматически вставляется в сообщение.",
+            "name": "search_gif_on_klipy",
+            "description": "Найти gif по любой теме с помощью Klipy. Ссылка потом автоматически вставляется в сообщение.",
             "parameters": {
                 "type": "object",
                 "properties": {
