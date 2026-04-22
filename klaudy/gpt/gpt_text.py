@@ -84,7 +84,7 @@ class TextGPT:
                         function_params["bot_user_id"] = bot_user_id
 
                     function_response = await function_to_call(**function_params)
-                    if function_name in ("play_from_text", "get_que_from_text", "search_gif_on_tenor"):
+                    if function_name in ("play_from_text", "get_que_from_text", "search_gif_on_klipy"):
                         tools_logs.append(function_response)
                     print(f"Tool {tool_call.id}:", f"{function_name}({function_params}) -> {function_response}")
 
